@@ -65,14 +65,16 @@ window.addEventListener("mousemove", (e) => {
     lastMouseY = e.clientY;
 });
 
-canvas.addEventListener("wheel", (e) => {
-    e.preventDefault();
+canvas.addEventListener(
+    "wheel",
+    (e) => {
+        e.preventDefault();
 
-    zoom += e.deltaY;
-
-    if (zoom < 300) zoom = 300;
-    if (zoom > 2000) zoom = 2000;
-});
+        zoom += e.deltaY;
+        zoom = Math.max(300, Math.min(2000, zoom));
+    },
+    { passive: false }
+);
 
 // ======================
 // WAVE SOURCE
