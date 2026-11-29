@@ -1,483 +1,51 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Movable Wavefront Lab</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      overflow: hidden;
-      background-color: #070b14;
-      font-family: system-ui, -apple-system, sans-serif;
-      color: #f1f5f9;
-      user-select: none;
-      touch-action: none;
-    }
-    canvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-    }
-    #ui {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      background: rgba(15, 23, 42, 0.88);
-      backdrop-filter: blur(8px);
-      padding: 14px;
-      border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      width: 260px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
-      z-index: 10;
-    }
-    h2 {
-      margin: 0 0 10px 0;
-      font-size: 15px;
-      color: #38bdf8;
-    }
-    .control-group {
-      margin-bottom: 9px;
-    }
-    label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      margin-bottom: 3px;
-      color: #cbd5e1;
-    }
-    select, input[type="range"], button {
-      width: 100%;
-    }
-    select, button {
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #334155;
-      padding: 6px 8px;
-      border-radius: 6px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    select:hover, button:hover {
-      background: #334155;
-    }
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: #e2e8f0;
-      cursor: pointer;
-    }
-    .checkbox-row input {
-      width: auto;
-      cursor: pointer;
-    }
-    .hint {
-      font-size: 11px;
-      color: #94a3b8;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(148, 163, 184, 0.15);
-      line-height: 1.4;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>3D Interactive Wavefront Lab</title>
+
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <div id="ui">
+<div id="ui">
+
     <h2>3D Wavefront Lab</h2>
 
-    <div class="control-group">
-      <label for="mode">Source Mode</label>
-      <select id="mode">
-        <option value="point">Stationary Point Source</option>
-        <option value="doppler">Moving Source (Doppler)</option>
-        <option value="plane" selected>Plane Wave (Linear)</option>
-        <option value="manual">Manual Only (Click Surface)</option>
-      </select>
-    </div>
+    <label>
+        Amplitude
+        <input id="amp" type="range" min="1" max="30" value="10">
+    </label>
 
-    <div class="control-group">
-      <label for="obstacle">Barrier / Slits</label>
-      <select id="obstacle">
-        <option value="none">None (Open Medium)</option>
-        <option value="single">Single Slit (Diffraction)</option>
-        <option value="double">Double Slit (Interference)</option>
-      </select>
-    </div>
+    <label>
+        Frequency
+        <input id="freq" type="range" min="1" max="20" value="5">
+    </label>
 
-    <div class="control-group">
-      <label class="checkbox-row">
-        <input type="checkbox" id="refractionToggle" checked />
-        <span>Angled Refraction Zone</span>
-      </label>
-    </div>
+    <label>
+        Speed
+        <input id="speed" type="range" min="1" max="20" value="5">
+    </label>
 
-    <div class="control-group">
-      <label>Refractive Index <span id="nVal">1.8x</span></label>
-      <input type="range" id="refractiveIndex" min="1.1" max="2.5" step="0.1" value="1.8" />
-    </div>
+    <label>
+        Wave Type
+        <select id="waveType">
+            <option value="circular">Circular</option>
+            <option value="plane">Plane</option>
+            <option value="standing">Standing</option>
+            <option value="damped">Damped</option>
+        </select>
+    </label>
 
-    <div class="control-group">
-      <label>Frequency <span id="freqVal">0.20</span></label>
-      <input type="range" id="freq" min="0.06" max="0.38" step="0.01" value="0.20" />
-    </div>
+    <button id="pauseBtn">Pause</button>
 
-    <div class="control-group">
-      <label>Damping <span id="dampVal">0.992</span></label>
-      <input type="range" id="damp" min="0.970" max="0.999" step="0.001" value="0.992" />
-    </div>
+</div>
 
-    <button id="resetBtn">Clear Waves</button>
+<canvas id="canvas"></canvas>
 
-    <div class="hint">
-      • <b>Left-click / Tap water:</b> Spawn ripples<br>
-      • <b>Right-click / 2-finger drag:</b> Rotate 3D view<br>
-      • <b>Scroll:</b> Zoom in/out
-    </div>
-  </div>
+<script src="script.js"></script>
 
-  <canvas id="simCanvas"></canvas>
-
-  <script>
-    const canvas = document.getElementById('simCanvas');
-    const ctx = canvas.getContext('2d');
-
-    let width, height;
-    function resize() {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    // --- 1. WAVE GRID SETUP ---
-    const N = 76; // Crisp 76x76 3D mesh grid
-    const total = N * N;
-    let uCurr = new Float32Array(total);
-    let uPrev = new Float32Array(total);
-    let uNext = new Float32Array(total);
-    let walls = new Uint8Array(total);
-    let speedMap = new Float32Array(total);
-
-    const BASE_C2 = 0.24;
-
-    // Camera state
-    let yaw = 0.55;
-    let pitch = 0.68;
-    let zoom = 1.05;
-
-    // UI Elements
-    const modeSelect = document.getElementById('mode');
-    const obstacleSelect = document.getElementById('obstacle');
-    const refractionToggle = document.getElementById('refractionToggle');
-    const refractiveIndexInput = document.getElementById('refractiveIndex');
-    const nVal = document.getElementById('nVal');
-    const freqInput = document.getElementById('freq');
-    const freqVal = document.getElementById('freqVal');
-    const dampInput = document.getElementById('damp');
-    const dampVal = document.getElementById('dampVal');
-    const resetBtn = document.getElementById('resetBtn');
-
-    function rebuildMedium() {
-      const enabled = refractionToggle.checked;
-      const n = parseFloat(refractiveIndexInput.value);
-      nVal.textContent = n.toFixed(1) + 'x';
-      const slowC2 = BASE_C2 / (n * n);
-
-      for (let z = 0; z < N; z++) {
-        for (let x = 0; x < N; x++) {
-          const boundaryZ = 0.42 * (x - N / 2) + N * 0.56;
-          speedMap[z * N + x] = (enabled && z > boundaryZ) ? slowC2 : BASE_C2;
-        }
-      }
-    }
-
-    function buildObstacles(type) {
-      walls.fill(0);
-      if (type === 'none') return;
-
-      const wallZ = Math.floor(N * 0.45);
-      const center = Math.floor(N / 2);
-      const slitHalf = 2;
-      const offset = 9;
-
-      for (let x = 1; x < N - 1; x++) {
-        let isGap = false;
-        if (type === 'single') {
-          if (Math.abs(x - center) <= slitHalf) isGap = true;
-        } else if (type === 'double') {
-          if (Math.abs(x - (center - offset)) <= slitHalf || Math.abs(x - (center + offset)) <= slitHalf) {
-            isGap = true;
-          }
-        }
-        if (!isGap) {
-          walls[wallZ * N + x] = 1;
-        }
-      }
-    }
-
-    refractionToggle.addEventListener('change', rebuildMedium);
-    refractiveIndexInput.addEventListener('input', rebuildMedium);
-    obstacleSelect.addEventListener('change', () => buildObstacles(obstacleSelect.value));
-    freqInput.addEventListener('input', () => freqVal.textContent = freqInput.value);
-    dampInput.addEventListener('input', () => dampVal.textContent = dampInput.value);
-    resetBtn.addEventListener('click', () => {
-      uCurr.fill(0);
-      uPrev.fill(0);
-      uNext.fill(0);
-    });
-
-    rebuildMedium();
-
-    // --- 2. 3D PROJECTION HELPER ---
-    const projX = new Float32Array(total);
-    const projY = new Float32Array(total);
-    const projZ = new Float32Array(total);
-
-    function projectPoint(gx, gy, gz) {
-      // Normalize grid coords to [-1, 1]
-      const x = (gx / (N - 1) - 0.5) * 2;
-      const z = (gz / (N - 1) - 0.5) * 2;
-      const y = gy * 0.14;
-
-      // Rotate around Y (yaw)
-      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-      const rx = x * cosY - z * sinY;
-      const rz = x * sinY + z * cosY;
-
-      // Rotate around X (pitch)
-      const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
-      const ry = y * cosP - rz * sinP;
-      const fz = y * sinP + rz * cosP;
-
-      const fov = 3.2;
-      const scale = (Math.min(width, height) * 0.44 * zoom) / (fov + fz);
-
-      return {
-        sx: width * 0.52 + rx * scale,
-        sy: height * 0.52 - ry * scale,
-        depth: fz
-      };
-    }
-
-    // --- 3. INTERACTIVE RIPPLES & CAMERA CONTROLS ---
-    let isLeftDown = false;
-    let isRightDown = false;
-    let lastMouseX = 0, lastMouseY = 0;
-
-    function splashAtScreen(mx, my, strength = 2.8) {
-      let bestIdx = -1;
-      let bestDist = 900; // 30px radius threshold
-
-      for (let i = 0; i < total; i++) {
-        const dx = projX[i] - mx;
-        const dy = projY[i] - my;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < bestDist) {
-          bestDist = d2;
-          bestIdx = i;
-        }
-      }
-
-      if (bestIdx !== -1) {
-        const gx = bestIdx % N;
-        const gz = Math.floor(bestIdx / N);
-        for (let dz = -2; dz <= 2; dz++) {
-          for (let dx = -2; dx <= 2; dx++) {
-            const nx = gx + dx;
-            const nz = gz + dz;
-            if (nx > 1 && nx < N - 2 && nz > 1 && nz < N - 2) {
-              const idx = nz * N + nx;
-              if (walls[idx] === 0) {
-                uCurr[idx] += strength * Math.exp(-(dx * dx + dz * dz) / 2.2);
-              }
-            }
-          }
-        }
-      }
-    }
-
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
-
-    canvas.addEventListener('pointerdown', e => {
-      lastMouseX = e.clientX;
-      lastMouseY = e.clientY;
-      if (e.button === 2 || e.shiftKey) {
-        isRightDown = true;
-      } else {
-        isLeftDown = true;
-        splashAtScreen(e.clientX, e.clientY, 3.0);
-      }
-    });
-
-    window.addEventListener('pointermove', e => {
-      const dx = e.clientX - lastMouseX;
-      const dy = e.clientY - lastMouseY;
-      lastMouseX = e.clientX;
-      lastMouseY = e.clientY;
-
-      if (isRightDown) {
-        yaw += dx * 0.007;
-        pitch = Math.max(0.2, Math.min(1.35, pitch + dy * 0.007));
-      } else if (isLeftDown) {
-        splashAtScreen(e.clientX, e.clientY, 1.5);
-      }
-    });
-
-    window.addEventListener('pointerup', () => {
-      isLeftDown = false;
-      isRightDown = false;
-    });
-
-    canvas.addEventListener('wheel', e => {
-      e.preventDefault();
-      zoom = Math.max(0.5, Math.min(2.2, zoom - e.deltaY * 0.001));
-    }, { passive: false });
-
-    // --- 4. PHYSICS STEP ---
-    let time = 0;
-    let sourcePos = { x: N / 2, z: N * 0.22, y: 0, active: false };
-
-    function stepPhysics() {
-const mode = modeSelect.value;
-const freq = parseFloat(freqInput.value);
-const damping = parseFloat(dampInput.value);
-time += freq;
-const drive = Math.sin(time) * 2.4;
-if (mode === 'point') {
-const sx = Math.floor(N / 2);
-const sz = Math.floor(N * 0.22);
-uCurr[sz * N + sx] = drive;
-sourcePos = { x: sx, z: sz, y: drive, active: true };
-} else if (mode === 'doppler') {
-const sx = Math.floor(N / 2 + Math.sin(time * 0.09) * (N * 0.28));
-const sz = Math.floor(N * 0.22);
-uCurr[sz * N + sx] = drive;
-sourcePos = { x: sx, z: sz, y: drive, active: true };
-} else if (mode === 'plane') {
-sourcePos.active = false;
-const sz = 3;
-for (let x = 1; x < N - 1; x++) {
-uCurr[sz * N + x] = drive * 0.7;
-}
-} else {
-sourcePos.active = false;
-}
-for (let z = 1; z < N - 1; z++) {
-for (let x = 1; x < N - 1; x++) {
-const i = z * N + x;
-if (walls[i] === 1) {
-uNext[i] = 0;
-continue;
-}
-const lap = uCurr[i - 1] + uCurr[i + 1] + uCurr[i - N] + uCurr[i + N] - 4 * uCurr[i];
-uNext[i] = (2 * uCurr[i] - uPrev[i] + speedMap[i] * lap) * damping;
-}
-}
-// Absorbing borders
-for (let k = 0; k < N; k++) {
-uNext[k] *= 0.85;
-uNext[(N - 1) * N + k] *= 0.85;
-uNext[k * N] *= 0.85;
-uNext[k * N + (N - 1)] *= 0.85;
-}
-const tmp = uPrev;
-uPrev = uCurr;
-uCurr = uNext;
-uNext = tmp;
-}
-// --- 5. RENDER LOOP ---
-function render() {
-requestAnimationFrame(render);
-stepPhysics();
-ctx.fillStyle = '#070b14';
-ctx.fillRect(0, 0, width, height);
-// Project all vertices
-for (let z = 0; z < N; z++) {
-for (let x = 0; x < N; x++) {
-const i = z * N + x;
-const p = projectPoint(x, uCurr[i], z);
-projX[i] = p.sx;
-projY[i] = p.sy;
-projZ[i] = p.depth;
-}
-}
-// Build quads list and painter-sort back-to-front
-const quads = [];
-for (let z = 0; z < N - 1; z++) {
-for (let x = 0; x < N - 1; x++) {
-const i0 = z * N + x;
-const i1 = i0 + 1;
-const i2 = i0 + N + 1;
-const i3 = i0 + N;
-const avgDepth = (projZ[i0] + projZ[i1] + projZ[i2] + projZ[i3]) * 0.25;
-quads.push({ i0, i1, i2, i3, avgDepth });
-}
-}
-quads.sort((a, b) => b.avgDepth - a.avgDepth);
-const refractionOn = refractionToggle.checked;
-// Draw 3D shaded surface quads
-for (let q = 0; q < quads.length; q++) {
-const { i0, i1, i2, i3 } = quads[q];
-// Check if barrier block
-if (walls[i0] === 1) {
-ctx.fillStyle = '#f59e0b';
-ctx.beginPath();
-ctx.moveTo(projX[i0], projY[i0] - 10);
-ctx.lineTo(projX[i1], projY[i1] - 10);
-ctx.lineTo(projX[i2], projY[i2] - 10);
-ctx.lineTo(projX[i3], projY[i3] - 10);
-ctx.closePath();
-ctx.fill();
-continue;
-}
-const hAvg = (uCurr[i0] + uCurr[i1] + uCurr[i2] + uCurr[i3]) * 0.25;
-const slope = (uCurr[i0] - uCurr[i2]) * 0.6;
-const norm = Math.max(-1, Math.min(1, (hAvg + slope) / 1.4));
-const isShallow = refractionOn && speedMap[i0] < BASE_C2;
-let r, g, b;
-if (norm >= 0) {
-r = Math.round(2 + norm * 185);
-g = Math.round((isShallow ? 148 : 132) + norm * 105);
-b = Math.round((isShallow ? 185 : 199) + norm * 56);
-} else {
-const t = -norm;
-r = Math.round(2 + t * 10);
-g = Math.round((isShallow ? 148 : 132) * (1 - t * 0.8));
-b = Math.round((isShallow ? 185 : 199) * (1 - t * 0.72));
-}
-ctx.fillStyle = rgb(${r},${g},${b});
-ctx.beginPath();
-ctx.moveTo(projX[i0], projY[i0]);
-ctx.lineTo(projX[i1], projY[i1]);
-ctx.lineTo(projX[i2], projY[i2]);
-ctx.lineTo(projX[i3], projY[i3]);
-ctx.closePath();
-ctx.fill();
-}
-// Draw refraction boundary line
-if (refractionOn) {
-const pStart = projectPoint(0, 0.2, N * 0.56 - 0.42 * (N / 2));
-const pEnd = projectPoint(N - 1, 0.2, N * 0.56 + 0.42 * (N / 2));
-ctx.strokeStyle = '#34d399';
-ctx.lineWidth = 2;
-ctx.beginPath();
-ctx.moveTo(pStart.sx, pStart.sy);
-ctx.lineTo(pEnd.sx, pEnd.sy);
-ctx.stroke();
-}
-// Draw red emitter sphere
-if (sourcePos.active) {
-const sp = projectPoint(sourcePos.x, sourcePos.y + 0.6, sourcePos.z);
-ctx.fillStyle = '#f43f5e';
-ctx.beginPath();
-ctx.arc(sp.sx, sp.sy, 6 * zoom, 0, Math.PI * 2);
-ctx.fill();
-}
-}
-render();
-
+</body>
+</html>
