@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>3D Movable Wavefront Simulation (Interactive + Refraction + Height Shading)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Movable Wavefront Simulation</title>
   <style>
     body {
       margin: 0;
@@ -29,7 +30,6 @@
       margin: 0 0 12px 0;
       font-size: 16px;
       color: #38bdf8;
-      letter-spacing: 0.3px;
     }
     .control-group {
       margin-bottom: 12px;
@@ -53,7 +53,6 @@
       border-radius: 6px;
       font-size: 13px;
       cursor: pointer;
-      transition: background 0.15s;
     }
     select:hover, button:hover {
       background: #334155;
@@ -149,7 +148,6 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // --- 1. SCENE, CAMERA & RENDERER ---
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x070b14, 0.007);
 
@@ -163,14 +161,12 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    // Remap mouse buttons so Left-Click interacts directly with water
     controls.mouseButtons = {
       LEFT: null,
       MIDDLE: THREE.MOUSE.DOLLY,
       RIGHT: THREE.MOUSE.ROTATE
     };
 
-    // Lighting
     scene.add(new THREE.AmbientLight(0xffffff, 0.75));
 
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -181,7 +177,6 @@
     backLight.position.set(-40, 30, -45);
     scene.add(backLight);
 
-    // --- 2. WAVE SIMULATION GRID & MEDIUM PROPERTIES ---
     const N = 150;
     const SIZE = 84;
     const totalCells = N * N;
@@ -190,15 +185,13 @@
     let uPrev = new Float32Array(totalCells);
     let uNext = new Float32Array(totalCells);
     let walls = new Uint8Array(totalCells);
-    let speedMap = new Float32Array(totalCells); // Local wave speed squared (c^2)
+    let speedMap = new Float32Array(totalCells);
 
-    const BASE_C2 = 0.24; // Deep water wave speed squared
+    const BASE_C2 = 0.24;
 
-    // --- 3. 3D WAVE MESH WITH HEIGHT-BASED VERTEX COLORS ---
     const geometry = new THREE.PlaneGeometry(SIZE, SIZE, N - 1, N - 1);
     geometry.rotateX(-Math.PI / 2);
 
-    // Initialize vertex color buffer
     const colors = new Float32Array(totalCells * 3);
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
@@ -212,22 +205,18 @@
     const waveMesh = new THREE.Mesh(geometry, material);
     scene.add(waveMesh);
 
-    // Visual marker for wave emitter
     const sourceMarker = new THREE.Mesh(
       new THREE.SphereGeometry(1.1, 16, 16),
       new THREE.MeshBasicMaterial({ color: 0xf43f5e })
     );
     scene.add(sourceMarker);
 
-    // Visual translucent prism overlay indicating the shallow refraction zone
     const refractionGroup = new THREE.Group();
     scene.add(refractionGroup);
 
-    // Group for barrier blocks
     const wallGroup = new THREE.Group();
     scene.add(wallGroup);
 
-    // --- 4. REFRACTION ZONE & OBSTACLE BUILDERS ---
     const refractionToggle = document.getElementById('refractionToggle');
     const refractiveIndexInput = document.getElementById('refractiveIndex');
     const nVal = document.getElementById('nVal');
@@ -237,29 +226,21 @@
       const n = parseFloat(refractiveIndexInput.value);
       nVal.textContent = n.toFixed(1) + 'x';
 
-      // In wave physics: v_slow = v_fast / n  =>  c^2_slow = c^2_fast / n^2
       const slowC2 = BASE_C2 / (n * n);
 
-      // Clear old visual indicator
       while (refractionGroup.children.length > 0) {
         refractionGroup.remove(refractionGroup.children[0]);
       }
 
-      // Define an angled boundary line: z > 0.45 * x + 0.48 * N
       for (let z = 0; z < N; z++) {
         for (let x = 0; x < N; x++) {
           const idx = z * N + x;
           const boundaryZ = 0.42 * (x - N / 2) + N * 0.56;
-          if (enabled && z > boundaryZ) {
-            speedMap[idx] = slowC2;
-          } else {
-            speedMap[idx] = BASE_C2;
-          }
+          speedMap[idx] = (enabled && z > boundaryZ) ? slowC2 : BASE_C2;
         }
       }
 
       if (enabled) {
-        // Draw a subtle glowing boundary line floating just above the surface
         const x1 = -SIZE / 2;
         const z1 = ((0.42 * (0 - N / 2) + N * 0.56) / (N - 1) - 0.5) * SIZE;
         const x2 = SIZE / 2;
@@ -269,7 +250,7 @@
           new THREE.Vector3(x1, 0.25, z1),
           new THREE.Vector3(x2, 0.25, z2)
         ]);
-        const lineMat = new THREE.LineBasicMaterial({ color: 0x34d399, linewidth: 2 });
+        const lineMat = new THREE.LineBasicMaterial({ color: 0x34d399 });
         refractionGroup.add(new THREE.Line(lineGeo, lineMat));
       }
     }
@@ -319,29 +300,31 @@
       }
     }
 
-    // --- 5. INTERACTIVE MOUSE / TOUCH RIPPLES (RAYCASTER) ---
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-let isPointerDown = false;
-function disturbAtPointer(clientX, clientY, strength = 2.8) {
-pointer.x = (clientX / window.innerWidth) * 2 - 1;
-pointer.y = -(clientY / window.innerHeight) * 2 + 1;
-raycaster.setFromCamera(pointer, camera);
-const hits = raycaster.intersectObject(waveMesh);
-if (hits.length > 0) {
-const pt = hits[0].point;
-const gx = Math.round(((pt.x / SIZE) + 0.5) * (N - 1));
-const gz = Math.round(((pt.z / SIZE) + 0.5) * (N - 1));
-// Apply a smooth Gaussian splash over a 3-cell radius
-const radius = 3;
-for (let dz = -radius; dz <= radius; dz++) {
-for (let dx = -radius; dx <= radius; dx++) {
-const nx = gx + dx;
-const nz = gz + dz;
-if (nx > 1 && nx < N - 2 && nz > 1 && nz < N - 2) {
-const idx = nz * N + nx;
-if (walls[idx] === 0) {
-const distSq = dx * dx + dz * dz;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let isPointerDown = false;
+
+    function disturbAtPointer(clientX, clientY, strength = 2.8) {
+      pointer.x = (clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(waveMesh);
+
+      if (hits.length > 0) {
+        const pt = hits[0].point;
+        const gx = Math.round(((pt.x / SIZE) + 0.5) * (N - 1));
+        const gz = Math.round(((pt.z / SIZE) + 0.5) * (N - 1));
+
+        const radius = 3;
+        for (let dz = -radius; dz <= radius; dz++) {
+          for (let dx = -radius; dx <= radius; dx++) {
+            const nx = gx + dx;
+            const nz = gz + dz;
+            if (nx > 1 && nx < N - 2 && nz > 1 && nz < N - 2) {
+              const idx = nz * N + nx;
+              if (walls[idx] === 0) {
+                const distSq = dx * dx + dz * dz;
 uCurr[idx] += strength * Math.exp(-distSq / 3.0);
 }
 }
@@ -366,7 +349,6 @@ window.addEventListener('pointerup', () => {
 isPointerDown = false;
 controls.mouseButtons.LEFT = null;
 });
-// --- 6. UI EVENT LISTENERS ---
 const modeSelect = document.getElementById('mode');
 const obstacleSelect = document.getElementById('obstacle');
 const freqInput = document.getElementById('freq');
@@ -384,9 +366,7 @@ uCurr.fill(0);
 uPrev.fill(0);
 uNext.fill(0);
 });
-// Initialize medium
 rebuildMedium();
-// --- 7. PHYSICS STEP ---
 let time = 0;
 function stepPhysics() {
 const mode = modeSelect.value;
@@ -424,7 +404,6 @@ uCurr[sz * N + x] = drive * 0.65;
 } else {
 sourceMarker.visible = false;
 }
-// Variable-speed 2D wave equation update
 for (let z = 1; z < N - 1; z++) {
 for (let x = 1; x < N - 1; x++) {
 const i = z * N + x;
@@ -441,7 +420,6 @@ uCurr[i + N] -
 uNext[i] = (2 * uCurr[i] - uPrev[i] + speedMap[i] * laplacian) * damping;
 }
 }
-// Absorbing outer boundary
 for (let k = 0; k < N; k++) {
 uNext[k] *= 0.86;
 uNext[(N - 1) * N + k] *= 0.86;
@@ -453,11 +431,10 @@ uPrev = uCurr;
 uCurr = uNext;
 uNext = temp;
 }
-// --- 8. RENDER & HEIGHT-BASED COLORING LOOP ---
-const colorTrough = new THREE.Color(0x0f172a); // Deep navy trough
-const colorBase = new THREE.Color(0x0284c7);   // Mid ocean blue
-const colorCrest = new THREE.Color(0xbae6fd);  // Bright cyan-white crest
-const colorShallowTint = new THREE.Color(0x0d9488); // Subtle teal tint in shallow zone
+const colorTrough = new THREE.Color(0x0f172a);
+const colorBase = new THREE.Color(0x0284c7);
+const colorCrest = new THREE.Color(0xbae6fd);
+const colorShallowTint = new THREE.Color(0x0d9488);
 const tempColor = new THREE.Color();
 function animate() {
 requestAnimationFrame(animate);
@@ -469,14 +446,12 @@ const refractionOn = refractionToggle.checked;
 for (let i = 0; i < totalCells; i++) {
 const h = uCurr[i];
 positions[i * 3 + 1] = h;
-// Normalize height roughly to [-1, 1] for smooth color interpolation
 const norm = Math.max(-1, Math.min(1, h / 1.8));
 if (norm >= 0) {
 tempColor.copy(colorBase).lerp(colorCrest, norm);
 } else {
 tempColor.copy(colorBase).lerp(colorTrough, -norm);
 }
-// Slightly tint the shallow refraction region so the medium boundary is visible
 if (refractionOn && speedMap[i] < BASE_C2) {
 tempColor.lerp(colorShallowTint, 0.25);
 }
