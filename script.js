@@ -95,16 +95,19 @@ let dragging = false;
 let lastMouseX = 0;
 let lastMouseY = 0;
 
+let lastPinchDistance = null;
+
+/* =========================
+   MOUSE CONTROLS
+========================= */
+
 canvas.addEventListener("mousedown", (e) => {
-
     dragging = true;
-
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
 });
 
 window.addEventListener("mouseup", () => {
-
     dragging = false;
 });
 
@@ -122,16 +125,122 @@ window.addEventListener("mousemove", (e) => {
     lastMouseY = e.clientY;
 });
 
+/* =========================
+   TOUCH CONTROLS
+========================= */
+
 canvas.addEventListener(
-    "wheel",
+    "touchstart",
+    (e) => {
+
+        if (e.touches.length === 1) {
+
+            dragging = true;
+
+            lastMouseX =
+                e.touches[0].clientX;
+
+            lastMouseY =
+                e.touches[0].clientY;
+        }
+
+        if (e.touches.length === 2) {
+
+            const dx =
+                e.touches[0].clientX -
+                e.touches[1].clientX;
+
+            const dy =
+                e.touches[0].clientY -
+                e.touches[1].clientY;
+
+            lastPinchDistance =
+                Math.hypot(dx, dy);
+        }
+
+    },
+    { passive: false }
+);
+
+canvas.addEventListener(
+    "touchmove",
     (e) => {
 
         e.preventDefault();
 
-        zoom += e.deltaY;
+        if (
+            e.touches.length === 1 &&
+            dragging
+        ) {
 
-        zoom = Math.max(300, zoom);
-        zoom = Math.min(2000, zoom);
+            const dx =
+                e.touches[0].clientX -
+                lastMouseX;
+
+            const dy =
+                e.touches[0].clientY -
+                lastMouseY;
+
+            yaw += dx * 0.01;
+            pitch += dy * 0.01;
+
+            lastMouseX =
+                e.touches[0].clientX;
+
+            lastMouseY =
+                e.touches[0].clientY;
+        }
+
+        if (
+            e.touches.length === 2
+        ) {
+
+            const dx =
+                e.touches[0].clientX -
+                e.touches[1].clientX;
+
+            const dy =
+                e.touches[0].clientY -
+                e.touches[1].clientY;
+
+            const distance =
+                Math.hypot(dx, dy);
+
+            if (
+                lastPinchDistance !== null
+            ) {
+
+                zoom -=
+                    (distance -
+                        lastPinchDistance) *
+                    2;
+
+                zoom = Math.max(
+                    300,
+                    zoom
+                );
+
+                zoom = Math.min(
+                    2000,
+                    zoom
+                );
+            }
+
+            lastPinchDistance =
+                distance;
+        }
+
+    },
+    { passive: false }
+);
+
+canvas.addEventListener(
+    "touchend",
+    () => {
+
+        dragging = false;
+        lastPinchDistance = null;
+
     },
     { passive: false }
 );
@@ -151,6 +260,44 @@ canvas.addEventListener("dblclick", (e) => {
     sourceY =
         (e.clientY - canvas.height / 2) / 2;
 });
+
+let lastTap = 0;
+
+canvas.addEventListener(
+    "touchend",
+    (e) => {
+
+        const currentTime =
+            Date.now();
+
+        const tapLength =
+            currentTime - lastTap;
+
+        if (
+            tapLength < 350 &&
+            tapLength > 0
+        ) {
+
+            const touch =
+                e.changedTouches[0];
+
+            sourceX =
+                (
+                    touch.clientX -
+                    canvas.width / 2
+                ) / 2;
+
+            sourceY =
+                (
+                    touch.clientY -
+                    canvas.height / 2
+                ) / 2;
+        }
+
+        lastTap = currentTime;
+    },
+    { passive: false }
+);
 
 /* =========================
    GRID
