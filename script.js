@@ -362,8 +362,8 @@ canvas.addEventListener(
    GRID
 ========================= */
 
-const GRID_SIZE = 40;
-const SPACING = 12;
+const GRID_SIZE = 50;
+const SPACING = 8;
 
 const points = [];
 
@@ -549,8 +549,8 @@ function updateWave() {
                 point.z =
                     amplitude *
                     Math.sin(
-                        k * distance -
-                        omega * time
+                        distance * 0.15 -
+                        time * speed * 2
                     );
         }
     }
