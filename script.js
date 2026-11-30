@@ -1,9 +1,9 @@
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
-// ======================
-// CANVAS
-// ======================
+/* =========================
+   CANVAS
+========================= */
 
 function resizeCanvas() {
     canvas.width = window.innerWidth;
@@ -13,9 +13,9 @@ function resizeCanvas() {
 resizeCanvas();
 window.addEventListener("resize", resizeCanvas);
 
-// ======================
-// UI ELEMENTS
-// ======================
+/* =========================
+   UI ELEMENTS
+========================= */
 
 const ampSlider = document.getElementById("amp");
 const freqSlider = document.getElementById("freq");
@@ -23,37 +23,94 @@ const speedSlider = document.getElementById("speed");
 const waveTypeSelect = document.getElementById("waveType");
 const pauseBtn = document.getElementById("pauseBtn");
 
+const ampValue = document.getElementById("ampValue");
+const freqValue = document.getElementById("freqValue");
+const speedValue = document.getElementById("speedValue");
+const wavelengthValue = document.getElementById("wavelengthValue");
+const periodValue = document.getElementById("periodValue");
+
+/* =========================
+   SIMULATION STATE
+========================= */
+
 let paused = false;
+let time = 0;
+
+/* =========================
+   LIVE LABELS
+========================= */
+
+function updateSliderValues() {
+
+    const amplitude = Number(ampSlider.value);
+    const frequency = Number(freqSlider.value);
+    const speed = Number(speedSlider.value);
+
+    const wavelength = speed / frequency;
+    const period = 1 / frequency;
+
+    ampValue.textContent =
+        `${amplitude} px`;
+
+    freqValue.textContent =
+        `${frequency.toFixed(1)} Hz`;
+
+    speedValue.textContent =
+        `${speed.toFixed(1)} units/s`;
+
+    wavelengthValue.textContent =
+        `${wavelength.toFixed(2)} units`;
+
+    periodValue.textContent =
+        `${period.toFixed(3)} s`;
+}
+
+ampSlider.addEventListener("input", updateSliderValues);
+freqSlider.addEventListener("input", updateSliderValues);
+speedSlider.addEventListener("input", updateSliderValues);
+
+updateSliderValues();
+
+/* =========================
+   PLAY / PAUSE
+========================= */
 
 pauseBtn.addEventListener("click", () => {
+
     paused = !paused;
-    pauseBtn.textContent = paused ? "Play" : "Pause";
+
+    pauseBtn.textContent =
+        paused ? "Play" : "Pause";
 });
 
-// ======================
-// CAMERA
-// ======================
+/* =========================
+   CAMERA
+========================= */
 
 let yaw = 0.6;
 let pitch = 0.7;
 let zoom = 800;
 
-let isDragging = false;
+let dragging = false;
 let lastMouseX = 0;
 let lastMouseY = 0;
 
 canvas.addEventListener("mousedown", (e) => {
-    isDragging = true;
+
+    dragging = true;
+
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
 });
 
 window.addEventListener("mouseup", () => {
-    isDragging = false;
+
+    dragging = false;
 });
 
 window.addEventListener("mousemove", (e) => {
-    if (!isDragging) return;
+
+    if (!dragging) return;
 
     const dx = e.clientX - lastMouseX;
     const dy = e.clientY - lastMouseY;
@@ -68,52 +125,62 @@ window.addEventListener("mousemove", (e) => {
 canvas.addEventListener(
     "wheel",
     (e) => {
+
         e.preventDefault();
 
         zoom += e.deltaY;
-        zoom = Math.max(300, Math.min(2000, zoom));
+
+        zoom = Math.max(300, zoom);
+        zoom = Math.min(2000, zoom);
     },
     { passive: false }
 );
 
-// ======================
-// WAVE SOURCE
-// ======================
+/* =========================
+   WAVE SOURCE
+========================= */
 
 let sourceX = 0;
 let sourceY = 0;
 
-// Double click to move source
-
 canvas.addEventListener("dblclick", (e) => {
-    sourceX = (e.clientX - canvas.width / 2) / 2;
-    sourceY = (e.clientY - canvas.height / 2) / 2;
+
+    sourceX =
+        (e.clientX - canvas.width / 2) / 2;
+
+    sourceY =
+        (e.clientY - canvas.height / 2) / 2;
 });
 
-// ======================
-// GRID
-// ======================
+/* =========================
+   GRID
+========================= */
 
-const GRID_SIZE = 50;
-const SPACING = 8;
+const GRID_SIZE = 40;
+const SPACING = 12;
 
 const points = [];
 
-for (let x = -GRID_SIZE; x <= GRID_SIZE; x++) {
-    for (let y = -GRID_SIZE; y <= GRID_SIZE; y++) {
+for (let z = -GRID_SIZE; z <= GRID_SIZE; z++) {
+
+    for (let x = -GRID_SIZE; x <= GRID_SIZE; x++) {
+
         points.push({
+
             x: x * SPACING,
-            y: y * SPACING,
+            y: z * SPACING,
             z: 0
+
         });
     }
 }
 
-// ======================
-// 3D MATH
-// ======================
+/* =========================
+   3D MATH
+========================= */
 
 function rotateY(x, z, angle) {
+
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
 
@@ -124,6 +191,7 @@ function rotateY(x, z, angle) {
 }
 
 function rotateX(y, z, angle) {
+
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
 
@@ -135,156 +203,366 @@ function rotateX(y, z, angle) {
 
 function project(x, y, z) {
 
-    let r1 = rotateY(x, z, yaw);
+    let rotatedY = rotateY(x, z, yaw);
 
-    x = r1.x;
-    z = r1.z;
+    x = rotatedY.x;
+    z = rotatedY.z;
 
-    let r2 = rotateX(y, z, pitch);
+    let rotatedX = rotateX(y, z, pitch);
 
-    y = r2.y;
-    z = r2.z;
+    y = rotatedX.y;
+    z = rotatedX.z;
 
-    const scale = zoom / (zoom + z + 1000);
+    const scale =
+        zoom / (zoom + z + 1000);
 
     return {
-        x: x * scale + canvas.width / 2,
-        y: y * scale + canvas.height / 2,
+
+        x:
+            x * scale +
+            canvas.width / 2,
+
+        y:
+            y * scale +
+            canvas.height / 2,
+
         scale
     };
 }
 
-// ======================
-// COLOR
-// ======================
+/* =========================
+   COLOR MAP
+========================= */
 
-function getColor(z) {
+function getColor(height) {
 
-    let value = (z + 30) / 60;
+    let n = (height + 30) / 60;
 
-    if (value < 0) value = 0;
-    if (value > 1) value = 1;
+    n = Math.max(0, n);
+    n = Math.min(1, n);
 
-    const r = Math.floor(255 * value);
-    const b = Math.floor(255 * (1 - value));
+    const r =
+        Math.floor(255 * n);
 
-    return `rgb(${r}, 60, ${b})`;
+    const g =
+        Math.floor(
+            180 * (1 - Math.abs(n - 0.5) * 2)
+        );
+
+    const b =
+        Math.floor(
+            255 * (1 - n)
+        );
+
+    return `rgb(${r},${g},${b})`;
 }
 
-// ======================
-// ANIMATION
-// ======================
-
-let time = 0;
+/* =========================
+   WAVE EQUATIONS
+========================= */
 
 function updateWave() {
 
-    const amplitude = Number(ampSlider.value);
-    const frequency = Number(freqSlider.value) * 0.03;
-    const waveType = waveTypeSelect.value;
+    const amplitude =
+        Number(ampSlider.value);
+
+    const frequency =
+        Number(freqSlider.value);
+
+    const speed =
+        Number(speedSlider.value);
+
+    const wavelength =
+        speed / frequency;
+
+    const k =
+        (2 * Math.PI) / wavelength;
+
+    const omega =
+        2 * Math.PI * frequency;
+
+    const waveType =
+        waveTypeSelect.value;
 
     for (const point of points) {
 
-        const dx = point.x - sourceX;
-        const dy = point.y - sourceY;
+        const dx =
+            point.x - sourceX;
 
-        const distance = Math.sqrt(dx * dx + dy * dy);
+        const dy =
+            point.y - sourceY;
 
-        if (waveType === "plane") {
+        const distance =
+            Math.sqrt(
+                dx * dx +
+                dy * dy
+            );
 
-            point.z =
-                amplitude *
-                Math.sin(frequency * point.x - time * 0.05);
+        switch (waveType) {
 
-        } else if (waveType === "standing") {
+            case "plane":
 
-            point.z =
-                amplitude *
-                Math.sin(frequency * point.x) *
-                Math.cos(time * 0.05);
+                point.z =
+                    amplitude *
+                    Math.sin(
+                        k * point.x -
+                        omega * time
+                    );
 
-        } else if (waveType === "damped") {
+                break;
 
-            point.z =
-                amplitude *
-                Math.exp(-distance * 0.01) *
-                Math.sin(frequency * distance - time * 0.05);
+            case "standing":
 
-        } else {
+                point.z =
+                    amplitude *
+                    Math.sin(
+                        k * point.x
+                    ) *
+                    Math.cos(
+                        omega * time
+                    );
 
-            point.z =
-                amplitude *
-                Math.sin(frequency * distance - time * 0.05);
+                break;
+
+            case "damped":
+
+                point.z =
+                    amplitude *
+                    Math.exp(
+                        -distance * 0.01
+                    ) *
+                    Math.sin(
+                        k * distance -
+                        omega * time
+                    );
+
+                break;
+
+            default:
+
+                point.z =
+                    amplitude *
+                    Math.sin(
+                        k * distance -
+                        omega * time
+                    );
         }
     }
 }
 
-function drawPoints() {
+/* =========================
+   WAVEFRONT RINGS
+========================= */
 
-    for (const point of points) {
+function drawWavefrontRings() {
 
-        const projected = project(
-            point.x,
-            point.z,
-            point.y
+    const frequency =
+        Number(freqSlider.value);
+
+    const speed =
+        Number(speedSlider.value);
+
+    const wavelength =
+        speed / frequency;
+
+    const center =
+        project(
+            sourceX,
+            0,
+            sourceY
         );
+
+    const phaseDistance =
+        time * speed * 25;
+
+    ctx.strokeStyle =
+        "rgba(255,255,255,0.25)";
+
+    ctx.lineWidth = 1.2;
+
+    for (let i = 0; i < 15; i++) {
+
+        const radius =
+            i * wavelength * 20 +
+            phaseDistance;
 
         ctx.beginPath();
 
-        ctx.fillStyle = getColor(point.z);
-
         ctx.arc(
-            projected.x,
-            projected.y,
-            Math.max(1, 2 * projected.scale),
+            center.x,
+            center.y,
+            radius,
             0,
             Math.PI * 2
         );
 
-        ctx.fill();
+        ctx.stroke();
     }
 }
 
+/* =========================
+   WIREFRAME MESH
+========================= */
+
+function drawWireframe() {
+
+    const cols =
+        GRID_SIZE * 2 + 1;
+
+    const rows =
+        GRID_SIZE * 2 + 1;
+
+    ctx.lineWidth = 1;
+
+    for (let row = 0; row < rows; row++) {
+
+        for (let col = 0; col < cols; col++) {
+
+            const index =
+                row * cols + col;
+
+            const p1 =
+                points[index];
+
+            const proj1 =
+                project(
+                    p1.x,
+                    p1.z,
+                    p1.y
+                );
+
+            if (col < cols - 1) {
+
+                const p2 =
+                    points[index + 1];
+
+                const proj2 =
+                    project(
+                        p2.x,
+                        p2.z,
+                        p2.y
+                    );
+
+                ctx.strokeStyle =
+                    getColor(
+                        (p1.z + p2.z) / 2
+                    );
+
+                ctx.beginPath();
+
+                ctx.moveTo(
+                    proj1.x,
+                    proj1.y
+                );
+
+                ctx.lineTo(
+                    proj2.x,
+                    proj2.y
+                );
+
+                ctx.stroke();
+            }
+
+            if (row < rows - 1) {
+
+                const p3 =
+                    points[
+                        index + cols
+                    ];
+
+                const proj3 =
+                    project(
+                        p3.x,
+                        p3.z,
+                        p3.y
+                    );
+
+                ctx.strokeStyle =
+                    getColor(
+                        (p1.z + p3.z) / 2
+                    );
+
+                ctx.beginPath();
+
+                ctx.moveTo(
+                    proj1.x,
+                    proj1.y
+                );
+
+                ctx.lineTo(
+                    proj3.x,
+                    proj3.y
+                );
+
+                ctx.stroke();
+            }
+        }
+    }
+}
+
+/* =========================
+   EMITTER
+========================= */
+
 function drawEmitter() {
 
-    const projected = project(
-        sourceX,
-        20,
-        sourceY
-    );
+    const p =
+        project(
+            sourceX,
+            20,
+            sourceY
+        );
 
     ctx.beginPath();
-    ctx.fillStyle = "yellow";
+
+    ctx.fillStyle = "#ffff00";
 
     ctx.arc(
-        projected.x,
-        projected.y,
+        p.x,
+        p.y,
         8,
         0,
         Math.PI * 2
     );
 
     ctx.fill();
+
+    ctx.strokeStyle =
+        "#ffffff";
+
+    ctx.lineWidth = 2;
+
+    ctx.stroke();
 }
+
+/* =========================
+   ANIMATION
+========================= */
 
 function animate() {
 
-    requestAnimationFrame(animate);
+    requestAnimationFrame(
+        animate
+    );
 
     if (!paused) {
-        time += Number(speedSlider.value);
+
+        time += 0.02;
     }
 
     updateWave();
 
-    ctx.clearRect(
+    ctx.fillStyle = "#000";
+
+    ctx.fillRect(
         0,
         0,
         canvas.width,
         canvas.height
     );
 
-    drawPoints();
+    drawWavefrontRings();
+    drawWireframe();
     drawEmitter();
 }
 
