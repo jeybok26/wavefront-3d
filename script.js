@@ -29,6 +29,38 @@ const speedValue = document.getElementById("speedValue");
 const wavelengthValue = document.getElementById("wavelengthValue");
 const periodValue = document.getElementById("periodValue");
 
+const menuToggle =
+    document.getElementById("menuToggle");
+
+const ui =
+    document.getElementById("ui");
+
+menuToggle.addEventListener("click", () => {
+
+    ui.classList.toggle("hidden");
+
+    if (ui.classList.contains("hidden")) {
+
+        menuToggle.textContent =
+            "☰ Controls";
+
+    } else {
+
+        menuToggle.textContent =
+            "✕ Close";
+    }
+});
+
+function initializeMobileUI() {
+
+    if (window.innerWidth <= 768) {
+
+        ui.classList.add("hidden");
+    }
+}
+
+initializeMobileUI();
+
 /* =========================
    SIMULATION STATE
 ========================= */
