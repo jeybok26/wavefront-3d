@@ -1,51 +1,93 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wavefront Lab 3D</title>
 
-<title>3D Interactive Wavefront Lab</title>
-
-<link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-<div id="ui">
+    <div id="ui">
 
-    <h2>3D Wavefront Lab</h2>
+        <h2>Wavefront Lab by Group 2</h2>
 
-    <label>
-        Amplitude
-        <input id="amp" type="range" min="1" max="30" value="10">
-    </label>
+        <label>
+            Amplitude:
+            <span id="ampValue">10 px</span>
+            <input
+                id="amp"
+                type="range"
+                min="1"
+                max="30"
+                value="10">
+        </label>
 
-    <label>
-        Frequency
-        <input id="freq" type="range" min="1" max="20" value="5">
-    </label>
+        <label>
+            Frequency:
+            <span id="freqValue">5.0 Hz</span>
+            <input
+                id="freq"
+                type="range"
+                min="1"
+                max="20"
+                value="5">
+        </label>
 
-    <label>
-        Speed
-        <input id="speed" type="range" min="1" max="20" value="5">
-    </label>
+        <label>
+            Wavelength:
+            <span id="wavelengthValue">2.00 units</span>
+        </label>
 
-    <label>
-        Wave Type
-        <select id="waveType">
-            <option value="circular">Circular</option>
-            <option value="plane">Plane</option>
-            <option value="standing">Standing</option>
-            <option value="damped">Damped</option>
-        </select>
-    </label>
+        <label>
+            Period:
+            <span id="periodValue">0.200 s</span>
+        </label>
 
-    <button id="pauseBtn">Pause</button>
+        <label>
+            Speed:
+            <span id="speedValue">10.0 units/s</span>
+            <input
+                id="speed"
+                type="range"
+                min="1"
+                max="20"
+                value="10">
+        </label>
 
-</div>
+        <label>
+            Wave Type:
+            <select id="waveType">
+                <option value="circular">Circular Wave</option>
+                <option value="plane">Plane Wave</option>
+                <option value="standing">Standing Wave</option>
+                <option value="damped">Damped Wave</option>
+            </select>
+        </label>
 
-<canvas id="canvas"></canvas>
+        <button id="pauseBtn">
+            Pause
+        </button>
 
-<script src="script.js"></script>
+        <div id="instructions">
+            <strong>Controls</strong>
+            <br>
+            Drag = Rotate Camera
+            <br>
+            Mouse Wheel = Zoom
+            <br>
+            Double-click = Move Wave Source
+        </div>
+
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script src="script.js"></script>
 
 </body>
+
 </html>
