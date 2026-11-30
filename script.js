@@ -157,6 +157,31 @@ window.addEventListener("mousemove", (e) => {
     lastMouseY = e.clientY;
 });
 
+canvas.addEventListener(
+    "wheel",
+    (e) => {
+
+        e.preventDefault();
+
+        const zoomSpeed = 0.5;
+
+        zoom += e.deltaY * zoomSpeed;
+
+        zoom = Math.max(300, zoom);
+        zoom = Math.min(2000, zoom);
+
+    },
+    { passive: false }
+);
+
+canvas.addEventListener("mousedown", () => {
+    canvas.style.cursor = "grabbing";
+});
+
+window.addEventListener("mouseup", () => {
+    canvas.style.cursor = "grab";
+});
+
 /* =========================
    TOUCH CONTROLS
 ========================= */
@@ -276,6 +301,8 @@ canvas.addEventListener(
     },
     { passive: false }
 );
+
+
 
 /* =========================
    WAVE SOURCE
