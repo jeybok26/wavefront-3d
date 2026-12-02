@@ -613,6 +613,38 @@ function drawWavefrontRings() {
 }
 
 /* =========================
+   CREST / TROUGH FINDERS
+========================= */
+
+function findHighestCrest() {
+
+    let highest = points[0];
+
+    for (const point of points) {
+
+        if (point.z > highest.z) {
+            highest = point;
+        }
+    }
+
+    return highest;
+}
+
+function findDeepestTrough() {
+
+    let lowest = points[0];
+
+    for (const point of points) {
+
+        if (point.z < lowest.z) {
+            lowest = point;
+        }
+    }
+
+    return lowest;
+}
+
+/* =========================
    WIREFRAME MESH
 ========================= */
 
@@ -748,6 +780,38 @@ function drawEmitter() {
 }
 
 /* =========================
+   CREST / TROUGH FINDERS
+========================= */
+
+function findHighestCrest() {
+
+    let highest = points[0];
+
+    for (const point of points) {
+
+        if (point.z > highest.z) {
+            highest = point;
+        }
+    }
+
+    return highest;
+}
+
+function findDeepestTrough() {
+
+    let lowest = points[0];
+
+    for (const point of points) {
+
+        if (point.z < lowest.z) {
+            lowest = point;
+        }
+    }
+
+    return lowest;
+}
+
+/* =========================
    DRAW LABEL
 ========================= */
 
@@ -755,56 +819,7 @@ function drawLabels() {
 
     if (!showLabels.checked) return;
 
-    const source =
-        project(
-            sourceX,
-            20,
-            sourceY
-        );
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "16px Arial";
-
-    // Wave Source
-    ctx.fillText(
-        "Wave Source",
-        source.x + 12,
-        source.y - 12
-    );
-
-    // Crest Label
-    const crest =
-        project(
-            sourceX + 100,
-            Number(ampSlider.value),
-            sourceY
-        );
-
-    ctx.fillStyle = "#ff6666";
-
-    ctx.fillText(
-        "Crest",
-        crest.x + 10,
-        crest.y
-    );
-
-    // Trough Label
-    const trough =
-        project(
-            sourceX + 150,
-            -Number(ampSlider.value),
-            sourceY
-        );
-
-    ctx.fillStyle = "#66aaff";
-
-    ctx.fillText(
-        "Trough",
-        trough.x + 10,
-        trough.y
-    );
-
-    // Wavelength Label
+    if (Math.abs(pitch) > 1.4) return;
 
     const frequency =
         Number(freqSlider.value);
@@ -814,6 +829,73 @@ function drawLabels() {
 
     const wavelength =
         speed / frequency;
+
+    ctx.font = "14px Arial";
+    ctx.textBaseline = "middle";
+
+    /* =====================
+       SOURCE
+    ===================== */
+
+    const source =
+        project(
+            sourceX,
+            20,
+            sourceY
+        );
+
+    drawLabel(
+        "Wave Source",
+        source.x + 15,
+        source.y - 20,
+        "#ffff00"
+    );
+
+    /* =====================
+       HIGHEST CREST
+    ===================== */
+
+    const crestPoint =
+        findHighestCrest();
+
+    const crest =
+        project(
+            crestPoint.x,
+            crestPoint.z,
+            crestPoint.y
+        );
+
+    drawLabel(
+        "Crest",
+        crest.x + 15,
+        crest.y - 15,
+        "#ff6666"
+    );
+
+    /* =====================
+       DEEPEST TROUGH
+    ===================== */
+
+    const troughPoint =
+        findDeepestTrough();
+
+    const trough =
+        project(
+            troughPoint.x,
+            troughPoint.z,
+            troughPoint.y
+        );
+
+    drawLabel(
+        "Trough",
+        trough.x + 15,
+        trough.y + 15,
+        "#66aaff"
+    );
+
+    /* =====================
+       WAVELENGTH MARKER
+    ===================== */
 
     const start =
         project(
@@ -829,20 +911,30 @@ function drawLabels() {
             sourceY
         );
 
-    ctx.strokeStyle = "#ffff00";
+    ctx.strokeStyle =
+        "#ffff00";
+
     ctx.lineWidth = 2;
 
     ctx.beginPath();
-    ctx.moveTo(start.x, start.y);
-    ctx.lineTo(end.x, end.y);
+
+    ctx.moveTo(
+        start.x,
+        start.y
+    );
+
+    ctx.lineTo(
+        end.x,
+        end.y
+    );
+
     ctx.stroke();
 
-    ctx.fillStyle = "#ffff00";
-
-    ctx.fillText(
-        `λ = ${wavelength.toFixed(2)} units`,
+    drawLabel(
+        `λ = ${wavelength.toFixed(2)}`,
         (start.x + end.x) / 2,
-        start.y - 10
+        start.y - 25,
+        "#ffff00"
     );
 }
 
