@@ -29,6 +29,9 @@ const speedValue = document.getElementById("speedValue");
 const wavelengthValue = document.getElementById("wavelengthValue");
 const periodValue = document.getElementById("periodValue");
 
+const showLabels =
+    document.getElementById("showLabels");
+
 const menuToggle =
     document.getElementById("menuToggle");
 
@@ -745,6 +748,156 @@ function drawEmitter() {
 }
 
 /* =========================
+   DRAW LABEL
+========================= */
+
+function drawLabels() {
+
+    if (!showLabels.checked) return;
+
+    const source =
+        project(
+            sourceX,
+            20,
+            sourceY
+        );
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "16px Arial";
+
+    // Wave Source
+    ctx.fillText(
+        "Wave Source",
+        source.x + 12,
+        source.y - 12
+    );
+
+    // Crest Label
+    const crest =
+        project(
+            sourceX + 100,
+            Number(ampSlider.value),
+            sourceY
+        );
+
+    ctx.fillStyle = "#ff6666";
+
+    ctx.fillText(
+        "Crest",
+        crest.x + 10,
+        crest.y
+    );
+
+    // Trough Label
+    const trough =
+        project(
+            sourceX + 150,
+            -Number(ampSlider.value),
+            sourceY
+        );
+
+    ctx.fillStyle = "#66aaff";
+
+    ctx.fillText(
+        "Trough",
+        trough.x + 10,
+        trough.y
+    );
+
+    // Wavelength Label
+
+    const frequency =
+        Number(freqSlider.value);
+
+    const speed =
+        Number(speedSlider.value);
+
+    const wavelength =
+        speed / frequency;
+
+    const start =
+        project(
+            sourceX,
+            0,
+            sourceY
+        );
+
+    const end =
+        project(
+            sourceX + wavelength * 40,
+            0,
+            sourceY
+        );
+
+    ctx.strokeStyle = "#ffff00";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    ctx.lineTo(end.x, end.y);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffff00";
+
+    ctx.fillText(
+        `λ = ${wavelength.toFixed(2)} units`,
+        (start.x + end.x) / 2,
+        start.y - 10
+    );
+}
+
+/* =========================
+   PHYSICS INFO
+========================= */
+
+function drawPhysicsInfo() {
+
+    if (!showLabels.checked) return;
+
+    const frequency =
+        Number(freqSlider.value);
+
+    const speed =
+        Number(speedSlider.value);
+
+    const wavelength =
+        speed / frequency;
+
+    const period =
+        1 / frequency;
+
+    ctx.fillStyle =
+        "rgba(255,255,255,0.9)";
+
+    ctx.font =
+        "14px Arial";
+
+    ctx.fillText(
+        `f = ${frequency.toFixed(1)} Hz`,
+        20,
+        canvas.height - 100
+    );
+
+    ctx.fillText(
+        `v = ${speed.toFixed(1)} units/s`,
+        20,
+        canvas.height - 80
+    );
+
+    ctx.fillText(
+        `λ = ${wavelength.toFixed(2)} units`,
+        20,
+        canvas.height - 60
+    );
+
+    ctx.fillText(
+        `T = ${period.toFixed(3)} s`,
+        20,
+        canvas.height - 40
+    );
+}
+
+/* =========================
    ANIMATION
 ========================= */
 
@@ -773,6 +926,8 @@ function animate() {
     drawWavefrontRings();
     drawWireframe();
     drawEmitter();
+    drawLabels();
+    drawPhysicsInfo();
 }
 
 animate();
