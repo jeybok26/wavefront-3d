@@ -548,9 +548,12 @@ function updateWave() {
 
                 point.z =
                     amplitude *
+                    Math.exp(
+                        -distance * 0.002
+                    ) *
                     Math.sin(
-                        distance * 0.15 -
-                        time * speed * 2
+                        k * distance -
+                        omega * time
                     );
         }
     }
